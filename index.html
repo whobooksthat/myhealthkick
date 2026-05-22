@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Built Different"/>
+<title>Built Different — 12 Week Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0d0d0d}
+  body{color:#e8e8e0;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  #root{min-height:100%}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const HABITS = [
+  { id: "weights", label: "Weights", icon: "🏋️", target: 2, color: "#e85d04" },
+  { id: "run", label: "Run", icon: "🏃", target: 2, color: "#f48c06" },
+  { id: "stretch", label: "Stretch", icon: "🧘", target: 5, color: "#06d6a0" },
+  { id: "water", label: "Water", icon: "💧", target: 7, color: "#4cc9f0" },
+  { id: "noSnack", label: "No junk", icon: "🚫", target: 7, color: "#7209b7" },
+  { id: "mealPrep", label: "Meal prep", icon: "🥗", target: 7, color: "#2d6a4f" },
+  { id: "noAlcohol", label: "Alcohol-free", icon: "🍺", target: 6, color: "#e63946" },
+];
+
+const GARMIN_METRICS = [
+  { id: "sleep", label: "Sleep Score", icon: "😴", unit: "/100", color: "#4cc9f0", description: "Aim for 75+ consistently" },
+  { id: "hrv", label: "HRV", icon: "💓", unit: "ms", color: "#06d6a0", description: "Rising = recovering well" },
+  { id: "rhr", label: "Resting HR", icon: "❤️", unit: "bpm", color: "#e85d04", description: "Lower over time = fitter" },
+  { id: "vo2", label: "VO₂ Max", icon: "🫁", unit: "ml/kg/min", color: "#f48c06", description: "Climbs as running improves" },
+  { id: "body_battery", label: "Body Battery", icon: "⚡", unit: "/100", color: "#7209b7", description: "Train >50, recover <30" },
+];
+
+const WEEKS = 12;
+
+const START_KEY = "healthStartDate";
+function getStartDate() {
+  try {
+    const saved = localStorage.getItem(START_KEY);
+    if (saved) { const d = new Date(saved); d.setHours(0,0,0,0); return d; }
+  } catch {}
+  const d = new Date(); d.setHours(0,0,0,0);
+  try { localStorage.setItem(START_KEY, d.toISOString()); } catch {}
+  return d;
+}
+
+function getWeekDays(weekIndex, startDate) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + weekIndex * 7 + i);
+    return d;
+  });
+}
+
+const PLAN = [
+  {
+    phase: "Phase 1", weeks: "Weeks 1–4", title: "Build the Foundation", color: "#e85d04",
+    training: ["2× full-body weight sessions (48hr gap — respect recovery in 40s)", "1× easy run 20–25 min at conversational pace", "5× stretch sessions: 10–15 min post-workout or before bed"],
+    diet: ["8 meal-prep meals are your anchors — treat them as fixed", "Plan gap meals in advance — unplanned = junk by default", "2.5–3L water daily. Bottle on desk, finish before bed.", "Snack replacement kit: nuts, Greek yogurt, dark chocolate, fruit"],
+    alcohol: "Max 1 drink, 1 day per week. The other 6 days: zero. No exceptions in Phase 1 — you're building the pattern.",
+    garmin: "Log HRV, RHR and Sleep score weekly to establish your baseline. Use Body Battery to decide training intensity day-to-day.",
+    commitment: "Track every day. One miss = fine. Two in a row = streak broken. Never miss twice.",
+  },
+  {
+    phase: "Phase 2", weeks: "Weeks 5–8", title: "Add Load & Distance", color: "#f48c06",
+    training: ["2× weights — add progressive overload each week (weight or reps)", "2× runs — one easy 30 min, one with 4×3 min harder efforts", "5× stretch — prioritise hip flexors, thoracic spine, hamstrings", "10 min mobility after each weight session"],
+    diet: ["Increase protein: aim for 1.6–2g per kg bodyweight", "Batch cook or default-meal the gap meals — no more winging it", "Eliminate the worst snack habit from Phase 1"],
+    alcohol: "Still max 1 session/week. Check your Garmin the morning after drinking — HRV drops and sleep score tanks. Let the data be your motivation.",
+    garmin: "Compare Week 5–8 HRV and RHR to baseline. VO₂ Max should start climbing. HRV crashing mid-week = underrecovering — adjust sleep or reduce intensity.",
+    commitment: "Weekly progress photo every Sunday morning. Review streaks Sunday evening, plan the week.",
+  },
+  {
+    phase: "Phase 3", weeks: "Weeks 9–12", title: "Lock It In", color: "#7209b7",
+    training: ["2–3× weights — push compound lifts harder (squat, deadlift, press, row)", "2× runs — comfortable at 35–40 min. Add a tempo run if feeling strong.", "Stretching now a daily reflex — it should feel wrong to skip it"],
+    diet: ["Diet mostly automatic by now — reinforce what stuck", "Review what didn't work and iterate — just data, no shame", "Consider extending meal prep or adding a second cook day"],
+    alcohol: "1 session/week still holds. By now you've seen the Garmin data — alcohol-heavy nights show up clearly. The data does the motivating.",
+    garmin: "Full comparison: Week 12 vs Week 1 across all metrics. Expect lower RHR, higher HRV baseline, improving VO₂ Max, better sleep scores. Screenshot it.",
+    commitment: "At Week 12: reassess and build the next phase. This was just the foundation.",
+  },
+];
+
+const SESSIONS = [
+  { day: "Session A — Lower + Push", tag: "A", exercises: [
+    { name: "Goblet Squat / Barbell Squat", sets: "3×8", note: "Primary lower body" },
+    { name: "Romanian Deadlift", sets: "3×10", note: "Posterior chain" },
+    { name: "DB Press / Push-up", sets: "3×10", note: "Push horizontal" },
+    { name: "DB Row", sets: "3×10 each", note: "Pull horizontal" },
+    { name: "Plank", sets: "3×40s", note: "Core stability" },
+  ]},
+  { day: "Session B — Hinge + Pull", tag: "B", exercises: [
+    { name: "Deadlift / KB Deadlift", sets: "3×6", note: "Primary hinge" },
+    { name: "Overhead Press", sets: "3×8", note: "Push vertical" },
+    { name: "Reverse Lunge", sets: "3×8 each", note: "Single leg balance" },
+    { name: "Chin-up / Band-assisted", sets: "3×6–8", note: "Pull vertical" },
+    { name: "Dead Bug", sets: "3×8 each", note: "Anti-rotation core" },
+  ]},
+];
+
+const STRETCHES = [
+  { name: "Hip Flexor Stretch", duration: "60s each", note: "Crucial for desk workers & runners" },
+  { name: "Thoracic Rotation", duration: "10 reps each", note: "Undoes hours of sitting" },
+  { name: "Hamstring Stretch", duration: "60s each", note: "Runner's essential" },
+  { name: "Glute / Figure 4", duration: "60s each", note: "Lower back relief" },
+  { name: "Lat Stretch (overhead)", duration: "45s each", note: "Post-weights essential" },
+  { name: "Child's Pose", duration: "60s", note: "Full spine decompression" },
+  { name: "Chest Opener (doorframe)", duration: "45s", note: "Counters pushing movements" },
+];
+
+function WorkoutModal({ dateStr, existing, onSave, onClose }) {
+  const [session, setSession] = useState(existing?.session || null);
+  const save = () => { if (!session) return; onSave(dateStr, { session }); onClose(); };
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-title">Log Workout</div>
+        <div className="modal-date">{new Date(dateStr + "T12:00:00").toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"short" })}</div>
+        <div className="modal-label">Which session did you do?</div>
+        <div className="session-btns">
+          <button className={"sess-btn " + (session === "A" ? "sess-active-a" : "")} onClick={() => setSession("A")}>
+            <span className="sess-letter">A</span>
+            <span className="sess-desc">Lower + Push</span>
+          </button>
+          <button className={"sess-btn " + (session === "B" ? "sess-active-b" : "")} onClick={() => setSession("B")}>
+            <span className="sess-letter">B</span>
+            <span className="sess-desc">Hinge + Pull</span>
+          </button>
+        </div>
+        <div className="modal-actions">
+          <button className="modal-cancel" onClick={onClose}>Cancel</button>
+          <button className="modal-save" onClick={save} disabled={!session}>Save</button>
+        </div>
+        {existing && (
+          <button className="modal-clear" onClick={() => { onSave(dateStr, null); onClose(); }}>Clear this workout</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WeekTracker() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const startDate = getStartDate();
+  const [currentWeek, setCurrentWeek] = useState(0);
+  const [logs, setLogs] = useState(() => { try { return JSON.parse(localStorage.getItem("healthLogs3") || "{}"); } catch { return {}; } });
+  const [workouts, setWorkouts] = useState(() => { try { return JSON.parse(localStorage.getItem("workoutLogs") || "{}"); } catch { return {}; } });
+  const [modal, setModal] = useState(null);
+
+  const weekDays = getWeekDays(currentWeek, startDate);
+
+  const toggle = (habitId, dateStr) => {
+    if (habitId === "weights") { setModal(dateStr); return; }
+    const key = habitId + "-" + dateStr;
+    const updated = Object.assign({}, logs, {[key]: !logs[key]});
+    setLogs(updated);
+    try { localStorage.setItem("healthLogs3", JSON.stringify(updated)); } catch {}
+  };
+
+  const saveWorkout = (dateStr, data) => {
+    const updated = Object.assign({}, workouts);
+    const logUpdated = Object.assign({}, logs);
+    if (data) {
+      updated[dateStr] = data;
+      logUpdated["weights-" + dateStr] = true;
+    } else {
+      delete updated[dateStr];
+      delete logUpdated["weights-" + dateStr];
+    }
+    setWorkouts(updated);
+    setLogs(logUpdated);
+    try { localStorage.setItem("workoutLogs", JSON.stringify(updated)); localStorage.setItem("healthLogs3", JSON.stringify(logUpdated)); } catch {}
+  };
+
+  const getStreak = (habitId) => {
+    let streak = 0, d = new Date(today);
+    while (true) {
+      const ds = d.toISOString().split("T")[0];
+      const on = habitId === "weights" ? !!workouts[ds] : !!logs[habitId + "-" + ds];
+      if (on) { streak++; d.setDate(d.getDate() - 1); } else break;
+    }
+    return streak;
+  };
+
+  const weekCount = (habitId) => weekDays.filter(d => {
+    const ds = d.toISOString().split("T")[0];
+    return habitId === "weights" ? !!workouts[ds] : !!logs[habitId + "-" + ds];
+  }).length;
+
+  const alcoholFree = weekCount("noAlcohol");
+  const drinkDays = 7 - alcoholFree;
+
+  const weekWorkoutSummary = weekDays.reduce((acc, d) => {
+    const ds = d.toISOString().split("T")[0];
+    const w = workouts[ds];
+    if (w) acc[w.session] = (acc[w.session] || 0) + 1;
+    return acc;
+  }, {});
+  const totalWorkouts = Object.values(weekWorkoutSummary).reduce((a,b) => a+b, 0);
+
+  const exportData = () => {
+    const data = { healthLogs: logs, workoutLogs: workouts, startDate: localStorage.getItem(START_KEY), exported: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "health-plan-backup-" + new Date().toISOString().split("T")[0] + ".json"; a.click();
+  };
+
+  const importData = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.healthLogs) { localStorage.setItem("healthLogs3", JSON.stringify(data.healthLogs)); setLogs(data.healthLogs); }
+        if (data.workoutLogs) { localStorage.setItem("workoutLogs", JSON.stringify(data.workoutLogs)); setWorkouts(data.workoutLogs); }
+        if (data.startDate) localStorage.setItem(START_KEY, data.startDate);
+        alert("Data restored successfully!");
+      } catch { alert("Could not read backup file."); }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div>
+      {modal && <WorkoutModal dateStr={modal} existing={workouts[modal]} onSave={saveWorkout} onClose={() => setModal(null)} />}
+
+      <div className="week-nav">
+        <button className="nav-btn" onClick={() => setCurrentWeek(Math.max(0, currentWeek - 1))}>←</button>
+        <div className="wk-info">
+          <span className="wk-label">Week {currentWeek + 1} / {WEEKS}</span>
+          {currentWeek === 0 && <span className="wk-this">This week</span>}
+        </div>
+        <button className="nav-btn" onClick={() => setCurrentWeek(Math.min(WEEKS - 1, currentWeek + 1))}>→</button>
+      </div>
+
+      <div className="workout-summary">
+        <div className="ws-left">
+          <span className="ws-label">Workouts this week</span>
+          <span className="ws-count">{totalWorkouts}/2</span>
+        </div>
+        <div className="ws-badges">
+          {["A","B"].map(s => {
+            const count = weekWorkoutSummary[s] || 0;
+            return count > 0 ? <span key={s} className={"ws-badge ws-badge-" + s.toLowerCase()}>{count}× {s === "A" ? "Lower+Push" : "Hinge+Pull"}</span> : null;
+          })}
+          {totalWorkouts === 0 && <span className="ws-empty">No sessions logged yet</span>}
+        </div>
+      </div>
+
+      <div className="alc-banner" style={{borderColor: drinkDays===0?"#06d6a0":drinkDays===1?"#f48c06":"#e63946", background: drinkDays===0?"#06d6a011":drinkDays===1?"#f48c0611":"#e6394611"}}>
+        <span style={{fontSize:13}}>{drinkDays===0?"✅ Alcohol-free week":drinkDays===1?"⚠️ 1 drink day used — that's your allowance":"🚨 " + drinkDays + " drink days — over limit"}</span>
+        <span className="alc-num" style={{color: drinkDays>1?"#e63946":drinkDays===1?"#f48c06":"#06d6a0"}}>{drinkDays}/1</span>
+      </div>
+
+      <div className="grid-header">
+        <div/>
+        {weekDays.map((d, i) => {
+          const isToday = d.getTime() === today.getTime();
+          return <div key={i} className={"dh" + (isToday?" dh-today":"")}>{["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]}<small>{d.getDate()}</small></div>;
+        })}
+        <div className="dh">🔥</div>
+      </div>
+
+      {HABITS.map(h => {
+        const wc = weekCount(h.id);
+        const streak = getStreak(h.id);
+        const isAlc = h.id === "noAlcohol";
+        const isWeights = h.id === "weights";
+        return (
+          <div key={h.id} className="habit-row">
+            <div className="hlabel">
+              <span>{h.icon}</span>
+              <span className="hname">{h.label}</span>
+              <span className="hcount" style={{color: isAlc&&drinkDays>1?"#e63946":h.color}}>
+                {isAlc ? drinkDays+"/1🍺" : wc+"/"+h.target}
+              </span>
+            </div>
+            {weekDays.map((d, i) => {
+              const ds = d.toISOString().split("T")[0];
+              const future = d > today;
+              let on, badge;
+              if (isWeights) { const w = workouts[ds]; on = !!w; badge = w ? w.session : null; }
+              else { on = !!logs[h.id+"-"+ds]; }
+              return (
+                <button key={i}
+                  className={"cell"+(on?" on":"")+(future?" fut":"")+(isWeights?" cell-workout":"")}
+                  style={on?{background:h.color,borderColor:h.color}:{}}
+                  onClick={() => !future && toggle(h.id, ds)} disabled={future}>
+                  {isWeights&&on&&badge ? <span className="workout-badge">{badge}</span> : on?"✓":""}
+                </button>
+              );
+            })}
+            <div className="streak" style={{color:streak>0?h.color:"#444"}}>{streak>0?streak+"d":"—"}</div>
+          </div>
+        );
+      })}
+
+      <p className="tnote">Tap 🏋️ to log Session A or B · 🍺 tap to mark alcohol-free days</p>
+
+      <div className="backup-bar">
+        <button className="backup-btn" onClick={exportData}>⬇ Export backup</button>
+        <label className="backup-btn backup-import">
+          ⬆ Restore backup
+          <input type="file" accept=".json" onChange={importData} style={{display:"none"}}/>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function GarminLog() {
+  const [entries, setEntries] = useState(() => { try { return JSON.parse(localStorage.getItem("garminLog2") || "[]"); } catch { return []; } });
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ week: 1, sleep: "", hrv: "", rhr: "", vo2: "", body_battery: "" });
+
+  const save = () => {
+    const updated = [...entries.filter(e => e.week !== Number(form.week)), Object.assign({}, form, {week: Number(form.week)})].sort((a,b) => a.week-b.week);
+    setEntries(updated);
+    try { localStorage.setItem("garminLog2", JSON.stringify(updated)); } catch {}
+    setAdding(false);
+  };
+
+  return (
+    <div>
+      <div className="g-header">
+        <div>
+          <div className="eyebrow">Garmin Data</div>
+          <div className="sec-title">Weekly Metrics</div>
+          <div className="sec-sub">Log Sunday morning — track trends, not just numbers</div>
+        </div>
+        <button className="add-btn" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "+ Log Week"}</button>
+      </div>
+      {adding && (
+        <div className="log-form">
+          <div className="frow">
+            <label>Week</label>
+            <select value={form.week} onChange={e => setForm(Object.assign({},form,{week:e.target.value}))}>
+              {Array.from({length:12},(_,i) => <option key={i+1} value={i+1}>Week {i+1}</option>)}
+            </select>
+          </div>
+          {GARMIN_METRICS.map(m => (
+            <div key={m.id} className="frow">
+              <label>{m.icon} {m.label} <span className="funit">{m.unit}</span></label>
+              <input type="number" placeholder="—" value={form[m.id]} onChange={e => setForm(Object.assign({},form,{[m.id]:e.target.value}))} />
+            </div>
+          ))}
+          <button className="save-btn" onClick={save}>Save</button>
+        </div>
+      )}
+      {entries.length > 0 && (
+        <div className="metrics-grid">
+          {GARMIN_METRICS.map(m => {
+            const vals = entries.map(e => ({week:e.week, val:parseFloat(e[m.id])})).filter(x => !isNaN(x.val));
+            if (!vals.length) return null;
+            const latest = vals[vals.length-1], first = vals[0];
+            const diff = vals.length > 1 ? (latest.val - first.val).toFixed(1) : null;
+            const good = diff !== null && (m.id==="rhr" ? diff<0 : diff>0);
+            return (
+              <div key={m.id} className="mcard" style={{"--mc":m.color}}>
+                <div className="mtop"><span>{m.icon}</span><span className="mlabel">{m.label}</span></div>
+                <div className="mval" style={{color:m.color}}>{latest.val}<span className="munit">{m.unit}</span></div>
+                <div className="mwk">Week {latest.week}</div>
+                {diff !== null && <div className={"mtrend "+(good?"good":"bad")}>{diff>0?"+":""}{diff} from wk {first.week}</div>}
+                <div className="mdesc">{m.description}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!entries.length && !adding && <div className="empty"><div style={{fontSize:40}}>⌚</div><p>Log your first week of Garmin data to start seeing trends</p></div>}
+      <div className="insight-box">
+        <h4>💡 How to use your Garmin data</h4>
+        <ul>
+          <li><strong style={{color:"#e63946"}}>After drinking:</strong> HRV drops, RHR rises, sleep score tanks. Let the data be your commitment mechanism.</li>
+          <li><strong style={{color:"#7209b7"}}>Body Battery &lt;30:</strong> Swap training for a walk or stretch. Don't dig a deeper hole.</li>
+          <li><strong style={{color:"#06d6a0"}}>HRV trending up week-on-week:</strong> You're recovering well — push harder in sessions.</li>
+          <li><strong style={{color:"#f48c06"}}>RHR dropping over weeks:</strong> Real cardiovascular improvement. Takes months — be patient.</li>
+          <li><strong style={{color:"#4cc9f0"}}>Sleep score below 60 multiple nights:</strong> Reduce training load, don't push through.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function PlanSection() {
+  const [open, setOpen] = useState(0);
+  return (
+    <div className="plan-wrap">
+      {PLAN.map((p, i) => (
+        <div key={i} className={"pcard"+(open===i?" popen":"")} style={{"--pc":p.color}}>
+          <button className="phead" onClick={() => setOpen(open===i?-1:i)}>
+            <div className="pmeta"><span className="ptag" style={{background:p.color}}>{p.phase}</span><span className="pwks">{p.weeks}</span></div>
+            <span className="ptitle">{p.title}</span>
+            <span className="parr">{open===i?"▲":"▼"}</span>
+          </button>
+          {open===i && (
+            <div className="pbody">
+              <div className="pblock"><h4>🏋️ Training</h4><ul>{p.training.map((t,j) => <li key={j}>{t}</li>)}</ul></div>
+              <div className="pblock"><h4>🥗 Diet & Water</h4><ul>{p.diet.map((d,j) => <li key={j}>{d}</li>)}</ul></div>
+              <div className="pblock pill-block" style={{"--pill":"#e63946"}}><h4>🍺 Alcohol Rule</h4><p>{p.alcohol}</p></div>
+              <div className="pblock pill-block" style={{"--pill":"#4cc9f0"}}><h4>⌚ Garmin Focus</h4><p>{p.garmin}</p></div>
+              <div className="pblock pill-block" style={{"--pill":"#888"}}><h4>🔒 Commitment</h4><p>{p.commitment}</p></div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SessionsTab() {
+  const [open, setOpen] = useState(null);
+  const [strOpen, setStrOpen] = useState(false);
+  return (
+    <div className="sess-wrap">
+      {SESSIONS.map((s, i) => (
+        <div key={i} className={"scard"+(open===i?" sopen":"")}>
+          <button className="shead" onClick={() => setOpen(open===i?null:i)}>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <span className={"sess-tag sess-tag-"+s.tag.toLowerCase()}>{s.tag}</span>
+              <span className="sday">{s.day}</span>
+            </div>
+            <span className="sarr">{open===i?"▲":"▼"}</span>
+          </button>
+          {open===i && (
+            <table className="etable">
+              <thead><tr><th>Exercise</th><th>Sets</th><th>Focus</th></tr></thead>
+              <tbody>{s.exercises.map((ex,j) => <tr key={j}><td>{ex.name}</td><td><code>{ex.sets}</code></td><td className="enote">{ex.note}</td></tr>)}</tbody>
+            </table>
+          )}
+        </div>
+      ))}
+      <div className="run-card">
+        <h4>🏃 Running Progression</h4>
+        <p><strong>Phase 1:</strong> 1× easy 25 min — conversational pace, no ego</p>
+        <p><strong>Phase 2:</strong> 2× runs — one easy 30 min, one with 4×3 min pickups</p>
+        <p><strong>Phase 3:</strong> 2× runs — build to 40 min easy + one tempo 20–25 min</p>
+      </div>
+      <div className={"scard"+(strOpen?" sopen":"")} style={{borderColor:strOpen?"#06d6a0":"#222"}}>
+        <button className="shead" onClick={() => setStrOpen(!strOpen)}>
+          <span className="sday" style={{color:"#06d6a0"}}>🧘 Daily Stretch Routine <span style={{fontSize:12,color:"#06d6a0aa",fontWeight:400}}>10–15 min</span></span>
+          <span className="sarr">{strOpen?"▲":"▼"}</span>
+        </button>
+        {strOpen && (
+          <>
+            <div className="snote">Do this post-workout or before bed. On rest days: do it anyway. Stack it with TV or a podcast.</div>
+            <table className="etable">
+              <thead><tr><th>Stretch</th><th>Duration</th><th>Why</th></tr></thead>
+              <tbody>{STRETCHES.map((s,i) => <tr key={i}><td>{s.name}</td><td><code>{s.duration}</code></td><td className="enote">{s.note}</td></tr>)}</tbody>
+            </table>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState("track");
+  return (
+    <>
+      <style>{`
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{background:#0d0d0d;color:#e8e8e0;font-family:'DM Sans',sans-serif;min-height:100vh}
+        .app{max-width:700px;margin:0 auto;padding-bottom:80px}
+        .hero{padding:28px 18px 20px;border-bottom:1px solid #1e1e1e}
+        .eyebrow-hero{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#e85d04;margin-bottom:6px}
+        .hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,11vw,72px);line-height:.9;color:#f5f5f0}
+        .hero-title span{color:#e85d04}
+        .pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+        .pill{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:20px;border:1px solid}
+        .tabs{display:flex;border-bottom:1px solid #1e1e1e;position:sticky;top:0;background:#0d0d0d;z-index:10}
+        .tb{flex:1;padding:14px 4px;background:none;border:none;color:#555;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+        .tb.act{color:#e85d04;border-bottom-color:#e85d04}
+        .tcont{padding:18px 14px}
+        .week-nav{display:flex;align-items:center;justify-content:space-between;background:#141414;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+        .wk-info{display:flex;flex-direction:column;align-items:center;gap:2px}
+        .wk-label{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px}
+        .wk-this{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#e85d04}
+        .nav-btn{background:none;border:1px solid #2a2a2a;color:#888;width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+        .nav-btn:hover{border-color:#e85d04;color:#e85d04}
+        .workout-summary{background:#141414;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+        .ws-left{display:flex;flex-direction:column;gap:2px}
+        .ws-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#555}
+        .ws-count{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:#e85d04}
+        .ws-badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+        .ws-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;letter-spacing:.5px}
+        .ws-badge-a{background:#e85d0422;color:#e85d04;border:1px solid #e85d0444}
+        .ws-badge-b{background:#f48c0622;color:#f48c06;border:1px solid #f48c0644}
+        .ws-empty{font-size:11px;color:#444}
+        .alc-banner{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:8px;border:1px solid;margin-bottom:12px;transition:all .3s}
+        .alc-num{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px}
+        .grid-header{display:grid;grid-template-columns:112px repeat(7,1fr) 38px;gap:3px;margin-bottom:5px}
+        .dh{display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#444;gap:2px}
+        .dh small{font-size:11px;color:#666}
+        .dh-today{color:#e85d04}
+        .dh-today small{color:#e85d04}
+        .habit-row{display:grid;grid-template-columns:112px repeat(7,1fr) 38px;gap:3px;align-items:center;margin-bottom:5px}
+        .hlabel{display:flex;align-items:center;gap:4px;padding-right:4px}
+        .hname{font-size:11px;font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .hcount{font-size:10px;font-weight:700;white-space:nowrap}
+        .cell{aspect-ratio:1;width:100%;border-radius:6px;border:1.5px solid #1e1e1e;background:#111;color:#fff;font-size:11px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center}
+        .cell:hover:not(.fut):not(.on){border-color:#333;background:#1a1a1a}
+        .cell.fut{opacity:.25;cursor:default}
+        .cell.on{font-weight:700}
+        .cell-workout.on{font-size:14px;font-family:'Bebas Neue',sans-serif;letter-spacing:1px}
+        .workout-badge{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px}
+        .streak{text-align:center;font-size:11px;font-weight:700;font-family:'Bebas Neue',sans-serif;letter-spacing:1px}
+        .tnote{margin-top:12px;font-size:11px;color:#444;text-align:center;line-height:1.5}
+        .backup-bar{display:flex;gap:8px;margin-top:16px}
+        .backup-btn{flex:1;background:#161616;border:1px solid #2a2a2a;color:#888;padding:10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .15s;text-align:center}
+        .backup-btn:hover{border-color:#555;color:#e8e8e0}
+        .modal-backdrop{position:fixed;inset:0;background:#000000cc;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+        .modal{background:#161616;border:1px solid #2a2a2a;border-radius:16px;padding:24px;width:100%;max-width:360px}
+        .modal-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;margin-bottom:4px}
+        .modal-date{font-size:13px;color:#666;margin-bottom:20px}
+        .modal-label{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#666;margin-bottom:12px}
+        .session-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+        .sess-btn{background:#111;border:2px solid #2a2a2a;border-radius:12px;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:all .15s;font-family:'DM Sans',sans-serif}
+        .sess-btn:hover{border-color:#555}
+        .sess-active-a{border-color:#e85d04!important;background:#e85d0411!important}
+        .sess-active-b{border-color:#f48c06!important;background:#f48c0611!important}
+        .sess-letter{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:2px;color:#e8e8e0;line-height:1}
+        .sess-active-a .sess-letter{color:#e85d04}
+        .sess-active-b .sess-letter{color:#f48c06}
+        .sess-desc{font-size:11px;color:#888;font-weight:500}
+        .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+        .modal-cancel{background:none;border:1px solid #2a2a2a;color:#888;padding:12px;border-radius:9px;cursor:pointer;font-size:14px;font-family:'DM Sans',sans-serif}
+        .modal-save{background:#e85d04;border:none;color:#fff;padding:12px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif}
+        .modal-save:disabled{opacity:.3;cursor:default}
+        .modal-clear{width:100%;background:none;border:none;color:#444;font-size:12px;cursor:pointer;padding:4px;font-family:'DM Sans',sans-serif;text-decoration:underline}
+        .sess-tag{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .sess-tag-a{background:#e85d0422;color:#e85d04;border:1px solid #e85d0444}
+        .sess-tag-b{background:#f48c0622;color:#f48c06;border:1px solid #f48c0644}
+        .g-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+        .eyebrow{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#4cc9f0;margin-bottom:4px}
+        .sec-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px}
+        .sec-sub{font-size:12px;color:#555;margin-top:3px}
+        .add-btn{background:#161616;border:1px solid #2a2a2a;color:#e8e8e0;padding:9px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s;white-space:nowrap}
+        .add-btn:hover{border-color:#4cc9f0;color:#4cc9f0}
+        .log-form{background:#111;border:1px solid #1e1e1e;border-radius:12px;padding:16px;margin-bottom:16px;display:flex;flex-direction:column;gap:11px}
+        .frow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+        .frow label{font-size:13px;color:#999;flex:1}
+        .funit{font-size:11px;color:#555}
+        .frow input,.frow select{background:#1a1a1a;border:1px solid #2a2a2a;color:#e8e8e0;padding:8px 10px;border-radius:7px;font-size:13px;width:130px;font-family:'DM Sans',sans-serif}
+        .save-btn{background:#e85d04;border:none;color:#fff;padding:11px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif}
+        .metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+        .mcard{background:#111;border:1px solid #1e1e1e;border-top:2px solid var(--mc);border-radius:12px;padding:13px}
+        .mtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+        .mlabel{font-size:11px;color:#777;font-weight:600}
+        .mval{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1px;line-height:1}
+        .munit{font-size:12px;margin-left:3px}
+        .mwk{font-size:11px;color:#444;margin-top:2px}
+        .mtrend{font-size:12px;font-weight:700;margin-top:5px}
+        .mtrend.good{color:#06d6a0}.mtrend.bad{color:#e63946}
+        .mdesc{font-size:11px;color:#444;margin-top:4px;line-height:1.4}
+        .empty{text-align:center;padding:36px 20px}
+        .empty p{font-size:13px;color:#444;margin-top:10px}
+        .insight-box{background:#111;border:1px solid #1e2a3a;border-radius:12px;padding:16px;margin-top:4px}
+        .insight-box h4{font-size:13px;font-weight:700;margin-bottom:11px}
+        .insight-box ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+        .insight-box li{font-size:13px;color:#999;line-height:1.5}
+        .plan-wrap{display:flex;flex-direction:column;gap:9px}
+        .pcard{background:#111;border:1px solid #1e1e1e;border-radius:12px;overflow:hidden;transition:border-color .2s}
+        .pcard.popen{border-color:var(--pc)}
+        .phead{width:100%;background:none;border:none;padding:15px;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left}
+        .pmeta{display:flex;align-items:center;gap:8px}
+        .ptag{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#fff;padding:3px 8px;border-radius:4px;white-space:nowrap}
+        .pwks{font-size:11px;color:#555;white-space:nowrap}
+        .ptitle{font-size:14px;font-weight:600;flex:1}
+        .parr{color:#444;font-size:11px}
+        .pbody{padding:0 15px 16px;display:flex;flex-direction:column;gap:12px}
+        .pblock h4{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#444;margin-bottom:8px}
+        .pblock ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+        .pblock ul li{font-size:13px;line-height:1.5;color:#bbb;padding-left:14px;position:relative}
+        .pblock ul li::before{content:"→";position:absolute;left:0;color:var(--pc);font-size:12px}
+        .pill-block{background:#161616;border-radius:8px;padding:12px}
+        .pill-block h4{color:var(--pill)!important}
+        .pill-block p{font-size:13px;color:#999;line-height:1.5}
+        .sess-wrap{display:flex;flex-direction:column;gap:9px}
+        .scard{background:#111;border:1px solid #1e1e1e;border-radius:12px;overflow:hidden;transition:border-color .2s}
+        .scard.sopen{border-color:#e85d04}
+        .shead{width:100%;background:none;border:none;padding:15px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+        .sday{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;color:#e8e8e0;text-align:left}
+        .sarr{color:#444;font-size:11px}
+        .etable{width:100%;border-collapse:collapse;margin-bottom:12px}
+        .etable th{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#444;padding:6px 15px;text-align:left;border-bottom:1px solid #1a1a1a}
+        .etable td{padding:9px 15px;font-size:13px;color:#bbb;border-bottom:1px solid #141414}
+        .etable code{font-family:monospace;color:#e85d04;font-size:12px}
+        .enote{font-size:11px;color:#555}
+        .snote{padding:11px 15px;font-size:12px;color:#777;border-bottom:1px solid #1a1a1a;line-height:1.5}
+        .run-card{background:#111;border:1px solid #1a3040;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+        .run-card h4{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:#4cc9f0;margin-bottom:2px}
+        .run-card p{font-size:13px;color:#999;line-height:1.5}
+        .run-card strong{color:#4cc9f0}
+        @media(max-width:460px){
+          .grid-header,.habit-row{grid-template-columns:90px repeat(7,1fr) 32px}
+          .hname{font-size:9px}.hcount{display:none}
+          .metrics-grid{grid-template-columns:1fr}
+        }
+      `}</style>
+      <div className="app">
+        <div className="hero">
+          <div className="eyebrow-hero">12-Week Program</div>
+          <div className="hero-title">BUILT<br/><span>DIFFERENT</span></div>
+          <div className="pills">
+            {[["🏋️ Strength","#e85d04"],["🏃 Running","#f48c06"],["🧘 Flexibility","#06d6a0"],["⌚ Garmin","#4cc9f0"],["🍺 Max 1/wk","#e63946"]].map(([l,c]) => (
+              <span key={l} className="pill" style={{color:c,borderColor:c+"44",background:c+"11"}}>{l}</span>
+            ))}
+          </div>
+        </div>
+        <div className="tabs">
+          {[["track","📅 Track"],["garmin","⌚ Garmin"],["plan","📋 Plan"],["workout","💪 Sessions"]].map(([id,label]) => (
+            <button key={id} className={"tb"+(tab===id?" act":"")} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+        <div className="tcont">
+          {tab==="track" && <WeekTracker/>}
+          {tab==="garmin" && <GarminLog/>}
+          {tab==="plan" && <PlanSection/>}
+          {tab==="workout" && <SessionsTab/>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
